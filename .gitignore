@@ -1,0 +1,31 @@
+# Secrets: API keys and tokens (ANTHROPIC, LANGSMITH, PINECONE, GITHUB_PAT)
+.env
+.env.*
+!.env.example
+
+# Python virtual environment and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Packaging output
+build/
+dist/
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+
+# Local backups
+*.bak
+
+# Claude Code personal settings
+.claude/settings.local.json

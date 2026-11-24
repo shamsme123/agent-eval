@@ -1,0 +1,21 @@
+{
+  "payments": {
+    "transport": "http",
+    "url": "http://127.0.0.1:8000/mcp"
+  },
+  "mslearn": {
+    "transport": "http",
+    "url": "https://learn.microsoft.com/api/mcp"
+  },
+  "deepwiki": {
+    "transport": "http",
+    "url": "https://mcp.deepwiki.com/mcp"
+  },
+  "github": {
+    "transport": "http",
+    "url": "https://api.githubcopilot.com/mcp/readonly",
+    "headers": {
+      "Authorization": "Bearer ${GITHUB_PAT}"
+    }
+  }
+}

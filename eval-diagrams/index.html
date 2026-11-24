@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tweet agent: eval big picture</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: -apple-system, system-ui, sans-serif; max-width: 1000px; margin: 0 auto; padding: 24px 16px 64px; line-height: 1.5; }
+  h1 { font-size: 1.6rem; }
+  h2 { margin-top: 2.5rem; font-size: 1.2rem; }
+  p.note { opacity: .8; margin: .25rem 0 1rem; }
+  .legend span { display: inline-block; padding: 2px 10px; border-radius: 6px; margin-right: 8px; color: #111; font-size: .85rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  th, td { border: 1px solid #8884; padding: 6px 10px; text-align: left; vertical-align: top; }
+  .mermaid { overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<h1>Tweet agent: eval big picture</h1>
+<p class="note">Four diagrams, from the whole picture down to deployment. Colors show where we are today.</p>
+<p class="legend">
+  <span style="background:#b7e4c7">done</span>
+  <span style="background:#e5e5e5">to do</span>
+  <span style="background:#ffe8a3">not verified or blocked</span>
+</p>
+
+<h2>1. The eval loop (what we are building)</h2>
+<p class="note">Run the graph on a fixed set of topics, grade every output three ways, check the judge against your own labels, then change the prompt and repeat.</p>
+<pre class="mermaid">
+flowchart TD
+  A["Step 1: Dataset<br/>about 10 topics + ideal tweets"] --> B["Step 2: Run the graph<br/>3 trials per topic"]
+  B --> C["Saved outputs"]
+  C --> D["Step 3: Rule checks<br/>plain code, exact"]
+  C --> E["Step 4: LLM judge<br/>Ragas Aspect Critic, pass or fail"]
+  C --> F["Step 5: Reference match<br/>ROUGE and BLEU vs ideal tweet"]
+  D --> G["Step 7: Report<br/>pass rate per check and per topic type"]
+  E --> G
+  F --> G
+  H["Step 6: Your labels<br/>about 20 outputs by hand"] --> I{"Does the judge<br/>agree with you?"}
+  E --> I
+  I -- "no: fix the judge prompt" --> E
+  I -- "yes: trust the judge" --> G
+  G --> J["Change prompt or model"]
+  J --> B
+  classDef todo fill:#e5e5e5,stroke:#666,color:#111;
+  classDef warn fill:#ffe8a3,stroke:#a67c00,color:#111;
+  class A,B,C,D,G,H,I,J todo;
+  class E,F warn;
+</pre>
+
+<h2>2. The tweet graph itself (already built)</h2>
+<p class="note">This is what the evals will call. The length check uses X's own counting library, not Python len().</p>
+<pre class="mermaid">
+flowchart LR
+  S(["START"]) --> G["generate_tweets<br/>system prompt + topic"]
+  G --> C["check_length_of_the_tweet<br/>X counting library"]
+  C --> R{"valid?"}
+  R -- "yes: done" --> E(["END"])
+  R -- "no: retry" --> G
+  R -. "too many retries" .-> X["GraphRecursionError<br/>recursion_limit = 5"]
+  classDef done fill:#b7e4c7,stroke:#2d6a4f,color:#111;
+  class S,G,C,R,E,X done;
+</pre>
+
+<h2>3. The three kinds of grader</h2>
+<table>
+  <tr><th>Grader</th><th>What it checks</th><th>Uses an LLM?</th><th>Needs an ideal tweet?</th><th>Cost</th><th>Status</th></tr>
+  <tr><td><b>Rule checks</b> (code)</td><td>Within X limit, no hashtags, no emoji, no intro text</td><td>No</td><td>No</td><td>Free</td><td>X limit exists in the graph. Others to do.</td></tr>
+  <tr><td><b>LLM judge</b> (Ragas General purpose)</td><td>On topic? Clear? One question per metric, answer 0 or 1</td><td>Yes</td><td>No</td><td>API calls</td><td>Not verified with the Anthropic judge yet</td></tr>
+  <tr><td><b>Reference match</b> (Ragas Natural Language Comparison)</td><td>How close the tweet is to your ideal tweet</td><td>ROUGE and BLEU: no. Semantic Similarity: embeddings</td><td>Yes</td><td>Free for ROUGE and BLEU</td><td>ROUGE needs the extra package rouge_score</td></tr>
+</table>
+
+<h2>4. Where evals sit before deployment</h2>
+<p class="note">Evals are the gate between "I changed something" and "I deployed it".</p>
+<pre class="mermaid">
+flowchart LR
+  A["Edit prompt or code"] --> B["Run evals<br/>dataset + graders"]
+  B --> C{"Better than<br/>last run?"}
+  C -- "no" --> A
+  C -- "yes" --> D["Package<br/>agent-core/main.py"]
+  D --> E["Option 1: AgentCore Runtime<br/>CodeZip build"]
+  D --> F["Option 2: Amazon ECS<br/>container on Fargate"]
+  E --> G["Watch real traffic"]
+  F --> G
+  G --> H["Add failures to the dataset"]
+  H --> B
+  classDef done fill:#b7e4c7,stroke:#2d6a4f,color:#111;
+  classDef todo fill:#e5e5e5,stroke:#666,color:#111;
+  classDef warn fill:#ffe8a3,stroke:#a67c00,color:#111;
+  class D done;
+  class A,B,C,G,H todo;
+  class E,F warn;
+</pre>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.min.js"></script>
+<script>
+  // Mermaid turns each <pre class="mermaid"> block into a diagram.
+  mermaid.initialize({ startOnLoad: true, theme: "default", flowchart: { htmlLabels: true } });
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+[project]
+name = "786-python-practice"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "fastmcp>=3.2,<3.3",
+    "langchain>=1.5.0",
+    "langchain-anthropic>=1.7.10",
+    "langgraph>=1.2.22",
+    "python-dotenv>=1.2.4",
+    "ragas>=0.4.4",
+    "setuptools==80.9.0",
+    "langsmith>=0.15.0",
+    "pytest>=9.2.0",
+    "langchain-mcp-adapters>=0.3.1",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+]
